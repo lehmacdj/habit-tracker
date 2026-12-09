@@ -734,6 +734,11 @@ struct DayModelTests {
         migrationPlan: HabitSchemaMigrationPlan.self,
         configurations: [configuration]
       )
+      // The app adopts legacy archives right after opening its
+      // container; migrating alone leaves archivedAt unset.
+      try GoalArchive.adoptLegacyArchives(
+        in: container.mainContext
+      )
       let days = try container.mainContext.fetch(
         FetchDescriptor<Day>()
       )
@@ -750,6 +755,13 @@ struct DayModelTests {
       #expect(days.first?.isHidden == true)
       #expect(goals.map(\.name) == ["Exercise"])
       #expect(goals.first?.isArchived == true)
+      #expect(
+        try container.mainContext.fetchCount(
+          FetchDescriptor<Goal>(
+            predicate: #Predicate { $0.isDeleted }
+          )
+        ) == 1
+      )
       #expect(
         goals.first?.nameHistoryJSON
           == """
@@ -1153,6 +1165,84 @@ struct GoalArchiveTests {
     #expect(
       [active, first, second].map(\.sortOrder) == [0, 1, 2]
     )
+  }
+
+  @Test @MainActor
+  func adoptingLegacyArchivesSetsArchivedAt() throws {
+    let active = Goal(name: "Exercise", sortOrder: 0)
+    let legacy = Goal(name: "Read", sortOrder: 1)
+    legacy.isDeleted = true
+    let archivedAt = Date(timeIntervalSince1970: 0)
+    let modern = Goal(name: "Meditate", sortOrder: 2)
+    modern.archivedAt = archivedAt
+    let container = try makeContainer(
+      goals: [active, legacy, modern]
+    )
+
+    try GoalArchive.adoptLegacyArchives(
+      in: ModelContext(container)
+    )
+
+    let goals = try ModelContext(container).fetch(
+      FetchDescriptor<Goal>(sortBy: [SortDescriptor(\.sortOrder)])
+    )
+    #expect(goals.map(\.isArchived) == [false, true, true])
+    #expect(goals[2].archivedAt == archivedAt)
+    // Older clients only understand the legacy flag, so adopting
+    // must leave it set in the store.
+    #expect(try legacyFlaggedNames(in: container) == ["Read"])
+  }
+
+  @Test @MainActor
+  func adoptingLegacyArchivesTwiceChangesNothing() throws {
+    let legacy = Goal(name: "Read", sortOrder: 0)
+    legacy.isDeleted = true
+    let container = try makeContainer(goals: [legacy])
+    try GoalArchive.adoptLegacyArchives(
+      in: ModelContext(container)
+    )
+    let firstArchivedAt = try ModelContext(container)
+      .fetch(FetchDescriptor<Goal>()).first?.archivedAt
+
+    let context = ModelContext(container)
+    try GoalArchive.adoptLegacyArchives(in: context)
+
+    #expect(!context.hasChanges)
+    #expect(firstArchivedAt != nil)
+    #expect(
+      try ModelContext(container).fetch(FetchDescriptor<Goal>())
+        .first?.archivedAt == firstArchivedAt
+    )
+  }
+
+  @Test @MainActor
+  func restoredLegacyArchiveStaysRestored() throws {
+    let legacy = Goal(name: "Read", sortOrder: 0)
+    legacy.isDeleted = true
+    let container = try makeContainer(goals: [legacy])
+    let context = container.mainContext
+    try GoalArchive.adoptLegacyArchives(in: context)
+
+    try GoalArchive.restore(legacy, activeGoals: [], in: context)
+    try GoalArchive.adoptLegacyArchives(
+      in: ModelContext(container)
+    )
+
+    let goal = try ModelContext(container)
+      .fetch(FetchDescriptor<Goal>()).first
+    #expect(goal?.isArchived == false)
+    #expect(try legacyFlaggedNames(in: container).isEmpty)
+  }
+
+  /// Reading `Goal.isDeleted` directly always yields false; only a
+  /// predicate sees the stored flag.
+  @MainActor
+  private func legacyFlaggedNames(
+    in container: ModelContainer
+  ) throws -> [String] {
+    try ModelContext(container).fetch(
+      FetchDescriptor<Goal>(predicate: #Predicate { $0.isDeleted })
+    ).map(\.name)
   }
 
   @Test @MainActor

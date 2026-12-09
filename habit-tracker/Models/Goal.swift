@@ -12,9 +12,13 @@ final class Goal {
   var name: String = ""
   var sortOrder: Int = 0
   var createdAt: Date = Date()
-  /// Retained for compatibility with existing stores and CloudKit
-  /// records. New archive changes use `archivedAt` because
-  /// `isDeleted` conflicts with SwiftData's model lifecycle state.
+  /// Legacy archive flag, retained for existing stores and for
+  /// CloudKit records written by clients that predate
+  /// `archivedAt`. Its name collides with SwiftData's lifecycle
+  /// `isDeleted`, so reading it in Swift always yields false, and
+  /// saving any change to a goal writes that false back to the
+  /// store. Only predicates see the stored value: read it solely
+  /// through `GoalArchive.adoptLegacyArchives(in:)`.
   var isDeleted: Bool = false
   var archivedAt: Date?
   var nameHistoryJSON: String = "[]"
@@ -30,7 +34,7 @@ final class Goal {
   }
 
   var isArchived: Bool {
-    archivedAt != nil || isDeleted
+    archivedAt != nil
   }
 
   var nameHistory: [NameHistoryEntry] {

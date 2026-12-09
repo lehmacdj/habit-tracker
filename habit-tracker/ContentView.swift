@@ -7,9 +7,7 @@ struct ContentView: View {
   @Environment(\.undoManager) private var undoManager
 
   @Query(
-    filter: #Predicate<Goal> {
-      $0.archivedAt == nil && !$0.isDeleted
-    },
+    filter: #Predicate<Goal> { $0.archivedAt == nil },
     sort: \Goal.sortOrder
   )
   private var goals: [Goal]

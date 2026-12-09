@@ -70,6 +70,7 @@ struct habit_trackerApp: App {
         migrationPlan: HabitSchemaMigrationPlan.self,
         configurations: [config]
       )
+      GoalArchive.adoptLegacyArchives(continuouslyIn: container)
       #if DEBUG
       if Self.isTesting,
         ProcessInfo.processInfo.arguments.contains("--uitesting-history") {
