@@ -897,7 +897,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HabitWatch Watch App/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Habit Tracker";
+				INFOPLIST_KEY_CFBundleDisplayName = "minimal habits";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "is.devin.habit-tracker";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
@@ -931,7 +931,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HabitWatch Watch App/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Habit Tracker";
+				INFOPLIST_KEY_CFBundleDisplayName = "minimal habits";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "is.devin.habit-tracker";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
