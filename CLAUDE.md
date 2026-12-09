@@ -16,7 +16,7 @@
   with `--initialize-cloudkit-schema`, then verify the expected record types
   and fields appear in the Development environment in CloudKit Console.
 - Run the schema initializer on `My Mac` by default: build for My Mac, then
-  launch `<DerivedData>/Build/Products/Debug/habit-tracker.app` with
+  launch `"<DerivedData>/Build/Products/Debug/minimal habits.app"` with
   `--initialize-cloudkit-schema` (for example via
   `open -n <app> --args --initialize-cloudkit-schema`). The Mac's iCloud
   account is already signed in, whereas simulators need a sign-in and have

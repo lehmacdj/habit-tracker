@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "03410F1F2F68BDF100D77F34"
-               BuildableName = "habit-tracker.app"
+               BuildableName = "minimal habits.app"
                BlueprintName = "habit-tracker"
                ReferencedContainer = "container:habit-tracker.xcodeproj">
             </BuildableReference>
@@ -67,7 +67,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "03410F1F2F68BDF100D77F34"
-            BuildableName = "habit-tracker.app"
+            BuildableName = "minimal habits.app"
             BlueprintName = "habit-tracker"
             ReferencedContainer = "container:habit-tracker.xcodeproj">
          </BuildableReference>
@@ -84,7 +84,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "03410F1F2F68BDF100D77F34"
-            BuildableName = "habit-tracker.app"
+            BuildableName = "minimal habits.app"
             BlueprintName = "habit-tracker"
             ReferencedContainer = "container:habit-tracker.xcodeproj">
          </BuildableReference>
