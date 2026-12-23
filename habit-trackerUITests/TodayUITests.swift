@@ -35,10 +35,7 @@ final class TodayUITests: XCTestCase {
     )).firstMatch
   }
 
-  private func startDay() {
-    let button = app.buttons["continueIntentionButton"]
-    XCTAssertTrue(button.waitForExistence(timeout: 5))
-    button.tap()
+  private func waitForChecklist() {
     XCTAssertTrue(app.scrollViews["todayChecklist"].waitForExistence(timeout: 5))
   }
 
@@ -49,47 +46,48 @@ final class TodayUITests: XCTestCase {
     action.tap()
   }
 
-  func testPromptNavigationForegroundAndWidgetLink() throws {
-    XCTAssertTrue(app.buttons["continueIntentionButton"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["showGridButton"].exists)
-    XCTAssertFalse(app.scrollViews["todayChecklist"].exists)
+  func testNavigationForegroundAndWidgetLinkSkipIntentionPrompt() throws {
+    waitForChecklist()
+    XCTAssertFalse(app.buttons["continueIntentionButton"].exists)
+    XCTAssertTrue(app.buttons["showGridButton"].exists)
     XCTAssertTrue(app.buttons["cloudSyncStatusButton"].exists)
     XCTAssertTrue(app.buttons["exportHabitDataButton"].exists)
-    app.swipeLeft()
-    XCTAssertFalse(app.scrollViews["habitGrid"].exists)
-    startDay()
     app.scrollViews["todayChecklist"].swipeLeft()
     XCTAssertTrue(app.scrollViews["habitGrid"].waitForExistence(timeout: 5))
     XCUIDevice.shared.press(.home)
     app.activate()
     XCTAssertTrue(app.scrollViews["habitGrid"].waitForExistence(timeout: 5))
     app.open(try XCTUnwrap(URL(string: "habit-tracker://today")))
-    XCTAssertTrue(app.buttons["continueIntentionButton"].waitForExistence(timeout: 5))
+    waitForChecklist()
+    XCTAssertFalse(app.buttons["continueIntentionButton"].exists)
     XCTAssertFalse(app.scrollViews["habitGrid"].exists)
-    startDay()
     app.buttons["showGridButton"].tap()
+    XCTAssertTrue(app.scrollViews["habitGrid"].waitForExistence(timeout: 5))
     app.buttons["showTodayButton"].tap()
-    XCTAssertTrue(app.buttons["continueIntentionButton"].waitForExistence(timeout: 5))
+    waitForChecklist()
+    XCTAssertFalse(app.buttons["continueIntentionButton"].exists)
     app.buttons["exportHabitDataButton"].tap()
     XCTAssertTrue(app.buttons["saveJSONExportButton"].waitForExistence(timeout: 5))
     app.open(try XCTUnwrap(URL(string: "habit-tracker://today")))
-    XCTAssertTrue(app.buttons["continueIntentionButton"].waitForExistence(timeout: 5))
+    waitForChecklist()
     XCTAssertFalse(app.buttons["saveJSONExportButton"].exists)
   }
 
   func testWrittenIntentionUsesSharedHeadingOnBothScreens() {
+    waitForChecklist()
     let field = app.descendants(matching: .any)["intentionField"]
     XCTAssertTrue(field.waitForExistence(timeout: 5))
     field.tap()
     field.typeText("Make room for rest")
-    // Typing and autosave must not dismiss the prompt.
-    XCTAssertTrue(app.buttons["continueIntentionButton"].exists)
-    startDay()
     app.buttons["showGridButton"].tap()
+    XCTAssertTrue(app.scrollViews["habitGrid"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.descendants(matching: .any)["intentionField"].value as? String,
       "Make room for rest")
+    let intentionCell = app.buttons["intentionCell-\(key)"]
+    XCTAssertTrue(intentionCell.waitForExistence(timeout: 3))
+    XCTAssertEqual(intentionCell.value as? String, "set")
     app.buttons["showTodayButton"].tap()
-    XCTAssertTrue(app.scrollViews["todayChecklist"].waitForExistence(timeout: 5))
+    waitForChecklist()
     XCTAssertFalse(app.buttons["continueIntentionButton"].exists)
     let screenshot = XCTAttachment(screenshot: app.screenshot())
     screenshot.name = "Today checklist"
@@ -98,7 +96,7 @@ final class TodayUITests: XCTestCase {
   }
 
   func testFinishedHabitsInterleaveAndClearWithOneTap() {
-    startDay()
+    waitForChecklist()
     choose("Skip", for: 2)
     XCTAssertTrue(status(2).waitForNonExistence(timeout: 3))
     status(1).tap()
@@ -115,13 +113,13 @@ final class TodayUITests: XCTestCase {
     XCTAssertTrue(status(2).exists)
     app.buttons["showGridButton"].tap()
     app.buttons["showTodayButton"].tap()
-    startDay()
+    waitForChecklist()
     XCTAssertFalse(status(1).exists)
     XCTAssertTrue(status(2).exists)
   }
 
   func testChecklistFooterDoesNotAddHabitsFromNearbyTaps() {
-    startDay()
+    waitForChecklist()
     let addButton = app.buttons["addGoalButton"]
     let lastRow = app.otherElements["todayHabit-\(goalID(3))"]
     let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -166,7 +164,7 @@ final class TodayUITests: XCTestCase {
   }
 
   func testChecklistFooterKeepsFullWidthDropTarget() {
-    startDay()
+    waitForChecklist()
     let handle = app.images["reorder-\(goalID(1))"]
     let destination = app.coordinate(withNormalizedOffset: .zero)
       .withOffset(CGVector(
@@ -191,7 +189,7 @@ final class TodayUITests: XCTestCase {
   }
 
   func testDragAcrossHiddenHabitChangesGridOrder() {
-    startDay()
+    waitForChecklist()
     status(2).tap()
     XCTAssertTrue(status(2).waitForNonExistence(timeout: 3))
     let handle = app.images["reorder-\(goalID(3))"]
@@ -219,7 +217,7 @@ final class TodayUITests: XCTestCase {
   }
 
   func testFailingLastHabitSuppressesCelebrationAndSkipAllowsIt() {
-    startDay()
+    waitForChecklist()
     status(1).tap()
     XCTAssertTrue(status(1).waitForNonExistence(timeout: 3))
     status(2).tap()
@@ -238,12 +236,12 @@ final class TodayUITests: XCTestCase {
     add(screenshot)
     app.buttons["showGridButton"].tap()
     app.buttons["showTodayButton"].tap()
-    startDay()
+    waitForChecklist()
     XCTAssertTrue(app.images["todayCelebration"].waitForExistence(timeout: 3))
   }
 
   func testTodaySharesNotesRenameAndArchiveActions() {
-    startDay()
+    waitForChecklist()
     choose("Add Note", for: 1)
     let editor = app.textViews["completionNoteEditor"]
     XCTAssertTrue(editor.waitForExistence(timeout: 3))

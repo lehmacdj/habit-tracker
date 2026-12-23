@@ -21,6 +21,7 @@ struct HabitGridView: View {
     HabitGridContent(
       goals: goals,
       visibleDays: visibleDays,
+      daysByDate: Dictionary(grouping: visibleDays, by: \.dateKey),
       completionsByGoal: CompletionRecords.byGoal(completions),
       dayColumnLayout: DayColumnLayout(
         visibleDateKeys: visibleDays.map(\.dateKey),
@@ -44,6 +45,7 @@ private struct HabitGridContent: View {
   @Environment(\.modelContext) private var modelContext
   let goals: [Goal]
   let visibleDays: [Day]
+  let daysByDate: [String: [Day]]
   let completionsByGoal: [UUID: [Completion]]
   let dayColumnLayout: DayColumnLayout
   let visibleDateKeySet: Set<String>
@@ -118,6 +120,10 @@ private struct HabitGridContent: View {
             spacing: 0,
             pinnedViews: [.sectionHeaders]
           ) {
+            intentionRow(
+              fillWidth: fillWidth,
+              pastRange: pastRange, futureRange: futureRange
+            )
             Section {
               ForEach(goals) { goal in
                 HabitGoalRow(
@@ -265,6 +271,47 @@ private struct HabitGridContent: View {
     } catch {
       noteError = "The note could not be saved. " + error.localizedDescription
     }
+  }
+
+  // MARK: - Intention Row
+
+  @ViewBuilder
+  private func intentionRow(
+    fillWidth: CGFloat, pastRange: Range<Int>, futureRange: Range<Int>
+  ) -> some View {
+    HStack(spacing: 0) {
+      if fillWidth > 0 {
+        Color.clear.frame(
+          width: fillWidth, height: cellSize
+        )
+      }
+
+      WindowedDayColumns(keys: pastDateKeys, range: pastRange) { key in
+        IntentionCellView(
+          dateKey: key,
+          days: daysByDate[key] ?? [],
+          onTap: { onSelectDate(key) }
+        )
+      }
+
+      Text("Intention")
+        .font(.body)
+        .frame(
+          width: goalColumnWidth,
+          height: cellSize
+        )
+
+      WindowedDayColumns(
+        keys: currentAndFutureDateKeys, range: futureRange
+      ) { key in
+        IntentionCellView(
+          dateKey: key,
+          days: daysByDate[key] ?? [],
+          onTap: { onSelectDate(key) }
+        )
+      }
+    }
+    .frame(height: cellSize)
   }
 
   // MARK: - Header Row
@@ -499,5 +546,42 @@ private struct HabitGridContent: View {
       ? (destination + 1 < goals.count ? goals[destination + 1].id : nil)
       : destinationId
     GoalOrdering.move(sourceId, before: target, in: goals)
+  }
+}
+
+private struct IntentionCellView: View {
+  let dateKey: String
+  let days: [Day]
+  let onTap: () -> Void
+
+  private var hasIntention: Bool {
+    Day.hasIntention(in: days)
+  }
+
+  var body: some View {
+    Button(action: onTap) {
+      Rectangle()
+        .fill(
+          hasIntention
+            ? Color.green.opacity(HabitStreak.completedGreenOpacity)
+            : Color.secondary.opacity(0.08)
+        )
+        .frame(
+          width: GridViewport.cellWidth,
+          height: GridViewport.cellWidth
+        )
+        .overlay(
+          Rectangle()
+            .strokeBorder(
+              Color.secondary.opacity(0.25),
+              lineWidth: 0.5
+            )
+        )
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("intentionCell-\(dateKey)")
+    .accessibilityLabel("Intention")
+    .accessibilityValue(hasIntention ? "set" : "unset")
   }
 }

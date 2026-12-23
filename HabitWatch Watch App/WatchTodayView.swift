@@ -4,7 +4,6 @@ import WatchKit
 struct WatchTodayView: View {
   @Bindable var store: WatchTodayStore
   let dateKey: String
-  @State private var hasContinued = false
   @State private var showFinished = false
   @State private var isEditingIntention = false
   @State private var intentionDraft = ""
@@ -22,12 +21,7 @@ struct WatchTodayView: View {
     List {
       if let today {
         intentionButton
-        if hasContinued {
-          checklist(today)
-        } else {
-          Button("Continue") { hasContinued = true }
-            .accessibilityIdentifier("continueIntentionButton")
-        }
+        checklist(today)
       } else {
         Text("Open Habit Tracker on your iPhone to load your habits.")
           .foregroundStyle(.secondary)
@@ -46,10 +40,6 @@ struct WatchTodayView: View {
       }
     }
     .navigationTitle("Today")
-    .onAppear { hasContinued = intentionIsSet || DayBoundary.isLateInDay() }
-    .onChange(of: intentionIsSet) { _, isSet in
-      if isSet && !isEditingIntention { hasContinued = true }
-    }
     .sheet(isPresented: $isEditingIntention) {
       intentionEditor
     }
@@ -147,8 +137,6 @@ struct WatchTodayView: View {
         Button("Save") {
           if store.edit(.intention(intentionDraft), on: dateKey) {
             isEditingIntention = false
-            if !intentionDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-              .isEmpty { hasContinued = true }
           }
         }
         .accessibilityIdentifier("saveIntentionButton")

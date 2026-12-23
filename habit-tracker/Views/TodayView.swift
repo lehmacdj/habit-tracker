@@ -5,15 +5,12 @@ struct TodayView: View {
   @Environment(\.modelContext) private var modelContext
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let goals: [Goal]
-  let days: [Day]
   let completions: [Completion]
   let dateKey: String
+  var isIntentionFocused: FocusState<Bool>.Binding
   let onShowGrid: () -> Void
   let onShowArchive: () -> Void
-  let onReadyChanged: (Bool) -> Void
 
-  @FocusState private var isIntentionFocused: Bool
-  @State private var hasContinued = false
   @State private var showFinished = false
   @State private var newGoalID: UUID?
   @State private var noteGoal: Goal?
@@ -47,59 +44,30 @@ struct TodayView: View {
     TodayHabits.signature(dateKey: dateKey, goals: goals, records: byGoal)
   }
 
-  private var continueAction: (() -> Void)? {
-    hasContinued ? nil : { continueToHabits() }
-  }
-
   private var content: some View {
-    GeometryReader { geometry in
-      ScrollView {
-        VStack(spacing: 0) {
-          if !hasContinued { Spacer(minLength: 0) }
-          IntentionView(
-            dateKey: dateKey, todayKey: dateKey,
-            isFocused: $isIntentionFocused,
-            onContinue: continueAction,
-            verticalPadding: 12
-          )
-          if hasContinued {
-            checklist
-          } else {
-            Spacer(minLength: 0)
-          }
-        }
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: hasContinued ? nil : geometry.size.height)
+    ScrollView {
+      VStack(spacing: 0) {
+        IntentionView(
+          dateKey: dateKey, todayKey: dateKey,
+          isFocused: isIntentionFocused,
+          verticalPadding: 12
+        )
+        checklist
       }
-      .scrollDismissesKeyboard(.interactively)
-      .accessibilityIdentifier(
-        hasContinued ? "todayChecklist" : "todayIntentionPrompt"
-      )
+      .frame(maxWidth: 640)
+      .frame(maxWidth: .infinity)
     }
+    .scrollDismissesKeyboard(.interactively)
+    .accessibilityIdentifier("todayChecklist")
   }
 
   var body: some View {
     content
-    .onAppear {
-      hasContinued = TodayHabits.intentionIsSatisfied(days)
-        || (!Self.isUITesting && DayBoundary.isLateInDay())
-      onReadyChanged(hasContinued)
-    }
-    .onChange(of: TodayHabits.intentionIsSatisfied(days)) { _, satisfied in
-      // A synced intention can satisfy the prompt, but typing must not
-      // make the checklist appear beneath the keyboard before Continue.
-      if satisfied && !isIntentionFocused {
-        hasContinued = true
-        onReadyChanged(true)
-      }
-    }
     .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
-      guard hasContinued,
-        value.translation.width < -80,
+      guard value.translation.width < -80,
         abs(value.translation.width) > abs(value.translation.height) * 2
       else { return }
-      isIntentionFocused = false
+      isIntentionFocused.wrappedValue = false
       onShowGrid()
     })
     .sheet(item: $noteGoal, onDismiss: savePendingNote) { goal in
@@ -118,10 +86,6 @@ struct TodayView: View {
       Text(editError ?? "Please try again.")
     }
   }
-
-  /// UI tests expect the intention prompt regardless of the hour.
-  private static let isUITesting =
-    ProcessInfo.processInfo.arguments.contains("--uitesting")
 
   private var checklist: some View {
     LazyVStack(spacing: 6) {
@@ -191,7 +155,7 @@ struct TodayView: View {
       }
 
       Button {
-        isIntentionFocused = false
+        isIntentionFocused.wrappedValue = false
         let goal = GoalEditing.add(to: goals, in: modelContext)
         newGoalID = goal.id
         Task { @MainActor in
@@ -251,7 +215,7 @@ struct TodayView: View {
         completions: records, goal: goal, dateKey: dateKey,
         allowsTapToComplete: true,
         onEditNote: {
-          isIntentionFocused = false
+          isIntentionFocused.wrappedValue = false
           noteGoal = goal
         },
         isChecklist: true,
@@ -287,17 +251,6 @@ struct TodayView: View {
       }
     }
     .onDisappear { finishingGoals[goal.id] = nil }
-  }
-
-  private func continueToHabits() {
-    do {
-      try modelContext.save()
-      isIntentionFocused = false
-      hasContinued = true
-      onReadyChanged(true)
-    } catch {
-      editError = "Your intention could not be saved. " + error.localizedDescription
-    }
   }
 
   private func didMark(_ state: CompletionState, wasUnfinished: Bool) {

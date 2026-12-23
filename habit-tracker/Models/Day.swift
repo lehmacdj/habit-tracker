@@ -21,4 +21,17 @@ final class Day {
     self.intentionUpdatedAt =
       intentionText.isEmpty ? nil : Date()
   }
+
+  static func latestIntention(in days: [Day]) -> Day? {
+    days.max {
+      ($0.intentionUpdatedAt ?? .distantPast)
+        < ($1.intentionUpdatedAt ?? .distantPast)
+    }
+  }
+
+  static func hasIntention(in days: [Day]) -> Bool {
+    !(latestIntention(in: days)?.intentionText ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .isEmpty
+  }
 }

@@ -7,23 +7,21 @@ struct IntentionView: View {
   let dateKey: String
   let todayKey: String
   var isFocused: FocusState<Bool>.Binding
-  var onContinue: (() -> Void)?
   var verticalPadding: CGFloat
 
   @Query private var days: [Day]
   @State private var text: String = ""
+  @State private var hasLoaded = false
 
   init(
     dateKey: String,
     todayKey: String,
     isFocused: FocusState<Bool>.Binding,
-    onContinue: (() -> Void)? = nil,
     verticalPadding: CGFloat = 24
   ) {
     self.dateKey = dateKey
     self.todayKey = todayKey
     self.isFocused = isFocused
-    self.onContinue = onContinue
     self.verticalPadding = verticalPadding
     let key = dateKey
     _days = Query(
@@ -34,10 +32,7 @@ struct IntentionView: View {
   }
 
   private var day: Day? {
-    days.max {
-      ($0.intentionUpdatedAt ?? .distantPast)
-        < ($1.intentionUpdatedAt ?? .distantPast)
-    }
+    Day.latestIntention(in: days)
   }
 
   /// Date keys are `yyyy-MM-dd`, so string order matches date order.
@@ -71,21 +66,11 @@ struct IntentionView: View {
       }
       .onAppear {
         text = day?.intentionText ?? ""
+        hasLoaded = true
       }
       .onChange(of: day?.intentionText) { _, newValue in
         guard !isFocused.wrappedValue else { return }
         text = newValue ?? ""
-      }
-
-      if let onContinue {
-        Button("Continue") {
-          saveIntention(text)
-          isFocused.wrappedValue = false
-          onContinue()
-        }
-        .buttonStyle(.borderedProminent)
-        .padding(.top, 16)
-        .accessibilityIdentifier("continueIntentionButton")
       }
     }
     .padding(.horizontal)
@@ -120,6 +105,7 @@ struct IntentionView: View {
   }
 
   private func saveIntention(_ newText: String) {
+    guard hasLoaded else { return }
     if !days.isEmpty {
       guard days.contains(where: {
         $0.intentionText != newText

@@ -32,7 +32,6 @@ struct ContentView: View {
   @State private var selectedDateKey: String =
     DayBoundary.dateKey()
   @State private var isShowingToday = true
-  @State private var todayIsReady = false
   @State private var todayVisit = UUID()
   @State private var isShowingExport = false
   @State private var isShowingArchive = false
@@ -44,27 +43,25 @@ struct ContentView: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
-        if !isShowingToday || todayIsReady {
-          Button {
-            isIntentionFocused = false
-            if isShowingToday {
-              isShowingToday = false
-              selectedDateKey = effectiveTodayKey
-            } else {
-              showToday()
-            }
-          } label: {
-            Label(
-              isShowingToday ? "Grid" : "Today",
-              systemImage: isShowingToday ? "square.grid.3x3" : "checklist"
-            )
-            .padding(12)
+        Button {
+          isIntentionFocused = false
+          if isShowingToday {
+            isShowingToday = false
+            selectedDateKey = effectiveTodayKey
+          } else {
+            showToday()
           }
-          .buttonStyle(.plain)
-          .accessibilityIdentifier(
-            isShowingToday ? "showGridButton" : "showTodayButton"
+        } label: {
+          Label(
+            isShowingToday ? "Grid" : "Today",
+            systemImage: isShowingToday ? "square.grid.3x3" : "checklist"
           )
+          .padding(12)
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(
+          isShowingToday ? "showGridButton" : "showTodayButton"
+        )
         Spacer()
         Button {
           isIntentionFocused = false
@@ -108,15 +105,14 @@ struct ContentView: View {
       if isShowingToday {
         TodayView(
           goals: goals,
-          days: allDays.filter { $0.dateKey == effectiveTodayKey },
           completions: allCompletions.filter { $0.dateKey == effectiveTodayKey },
           dateKey: effectiveTodayKey,
+          isIntentionFocused: $isIntentionFocused,
           onShowGrid: {
             selectedDateKey = effectiveTodayKey
             isShowingToday = false
           },
-          onShowArchive: { isShowingArchive = true },
-          onReadyChanged: { todayIsReady = $0 }
+          onShowArchive: { isShowingArchive = true }
         )
         .id(effectiveTodayKey + todayVisit.uuidString)
       } else {
@@ -127,6 +123,8 @@ struct ContentView: View {
             isFocused: $isIntentionFocused
           )
           .id(selectedDateKey)
+
+          Divider()
 
           HabitGridView(
             goals: goals,
@@ -221,7 +219,6 @@ struct ContentView: View {
     isShowingExport = false
     isShowingArchive = false
     isShowingSyncStatus = false
-    todayIsReady = false
     todayVisit = UUID()
     isShowingToday = true
   }
@@ -240,7 +237,6 @@ struct ContentView: View {
     if effectiveTodayKey != todayKey {
       effectiveTodayKey = todayKey
       selectedDateKey = todayKey
-      todayIsReady = false
     }
 
     // Undo must not remove the days the app keeps for the user.

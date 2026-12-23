@@ -36,32 +36,17 @@ struct TodayHabitsTests {
     #expect(goals.map(\.sortOrder) == [3, 7])
   }
 
-  @Test func newestIntentionControlsPromptWithoutPersistingEmptyDismissal() {
+  @Test func newestDayControlsWhetherIntentionIsSet() {
     let old = Day(dateKey: "2026-10-02", intentionText: "Read")
     old.intentionUpdatedAt = .distantPast
     let new = Day(dateKey: old.dateKey)
     new.intentionText = " \n "
     new.intentionUpdatedAt = .now
-    #expect(!TodayHabits.intentionIsSatisfied([]))
-    #expect(TodayHabits.intentionIsSatisfied([old]))
-    #expect(!TodayHabits.intentionIsSatisfied([old, new]))
+    #expect(!Day.hasIntention(in: []))
+    #expect(Day.hasIntention(in: [old]))
+    #expect(!Day.hasIntention(in: [old, new]))
     new.intentionText = "Rest"
-    #expect(TodayHabits.intentionIsSatisfied([old, new]))
-  }
-
-  @Test func lateInDaySpansFourPMToTheFourAMBoundary() throws {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-    func at(_ hour: Int, _ minute: Int = 0) throws -> Date {
-      try #require(calendar.date(from: DateComponents(
-        year: 2026, month: 11, day: 3, hour: hour, minute: minute
-      )))
-    }
-    #expect(!DayBoundary.isLateInDay(try at(4), calendar: calendar))
-    #expect(!DayBoundary.isLateInDay(try at(15, 59), calendar: calendar))
-    #expect(DayBoundary.isLateInDay(try at(16), calendar: calendar))
-    #expect(DayBoundary.isLateInDay(try at(23, 59), calendar: calendar))
-    #expect(DayBoundary.isLateInDay(try at(3, 59), calendar: calendar))
+    #expect(Day.hasIntention(in: [old, new]))
   }
 
   @Test func celebrationsRequireFinishedHabitsAndAnAllowedFinalMark() {

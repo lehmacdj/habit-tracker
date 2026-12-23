@@ -17,9 +17,6 @@ final class habit_trackerUITests: XCTestCase {
 
   @MainActor
   private func openGrid() {
-    let start = app.buttons["continueIntentionButton"]
-    XCTAssertTrue(start.waitForExistence(timeout: 5))
-    start.tap()
     let grid = app.buttons["showGridButton"]
     XCTAssertTrue(grid.waitForExistence(timeout: 5))
     grid.tap()
@@ -68,6 +65,78 @@ final class habit_trackerUITests: XCTestCase {
       "Intention text should contain typed text, "
         + "got: \(value)"
     )
+  }
+
+  @MainActor
+  func testIntentionRowShowsStatusAndSelectsDay() throws {
+    let intentionLabel = app.staticTexts["Intention"]
+    let goalsHeader = app.staticTexts["Goals"]
+    XCTAssertTrue(intentionLabel.waitForExistence(timeout: defaultTimeout))
+    XCTAssertTrue(goalsHeader.waitForExistence(timeout: defaultTimeout))
+    XCTAssertLessThan(
+      intentionLabel.frame.minY, goalsHeader.frame.minY,
+      "Intention row should appear above Goals"
+    )
+
+    let todayKey = DayBoundaryKey.today()
+    let yesterdayKey = DayBoundaryKey.yesterday()
+    let todayCell = app.buttons["intentionCell-\(todayKey)"]
+    let yesterdayCell = app.buttons["intentionCell-\(yesterdayKey)"]
+    XCTAssertTrue(todayCell.waitForExistence(timeout: defaultTimeout))
+    XCTAssertTrue(yesterdayCell.waitForExistence(timeout: defaultTimeout))
+    XCTAssertEqual(todayCell.value as? String, "unset")
+    XCTAssertEqual(yesterdayCell.value as? String, "unset")
+
+    let field = try XCTUnwrap(findIntentionField())
+    tap(field)
+    field.typeText("Focus deeply")
+
+    // Tapping yesterday's intention cell saves today's intention and selects yesterday.
+    tap(yesterdayCell)
+    XCTAssertTrue(
+      app.staticTexts["That day I wanted to..."]
+        .waitForExistence(timeout: defaultTimeout)
+    )
+    XCTAssertNotNil(
+      waitUntil { (todayCell.value as? String) == "set" ? todayCell : nil },
+      "Today's intention cell should be marked set"
+    )
+    XCTAssertEqual(yesterdayCell.value as? String, "unset")
+
+    let yesterdayField = try XCTUnwrap(findIntentionField())
+    tap(yesterdayField)
+    yesterdayField.typeText("Go for a run")
+
+    // Tapping today's intention cell switches back to today's intention.
+    tap(todayCell)
+    XCTAssertTrue(
+      app.staticTexts["Today I will..."]
+        .waitForExistence(timeout: defaultTimeout)
+    )
+    XCTAssertNotNil(
+      waitUntil {
+        (yesterdayCell.value as? String) == "set" ? yesterdayCell : nil
+      },
+      "Yesterday's intention cell should be marked set"
+    )
+    let restoredField = try XCTUnwrap(findIntentionField())
+    XCTAssertEqual(restoredField.value as? String, "Focus deeply")
+
+    // Intention cells should not expose goal completion context menus.
+    #if os(macOS)
+    todayCell.rightClick()
+    #else
+    todayCell.press(forDuration: 1.2)
+    #endif
+    XCTAssertFalse(menuItem(named: "Complete").exists)
+    XCTAssertFalse(menuItem(named: "Skip").exists)
+    XCTAssertFalse(menuItem(named: "Fail").exists)
+    XCTAssertFalse(menuItem(named: "Add Note").exists)
+
+    let screenshot = XCTAttachment(screenshot: app.screenshot())
+    screenshot.name = "Grid with intention row"
+    screenshot.lifetime = .keepAlways
+    add(screenshot)
   }
 
   // MARK: - Goal Grid Workflow
@@ -739,6 +808,10 @@ private enum DayBoundaryKey {
     formatted(as: "yyyy-MM-dd")
   }
 
+  static func yesterday() -> String {
+    formatted(as: "yyyy-MM-dd", dayOffset: -1)
+  }
+
   /// The logical day as the date header renders it, e.g. "8/10".
   static func todayDisplay() -> String {
     formatted(as: "M/d")
@@ -746,10 +819,16 @@ private enum DayBoundaryKey {
 
   /// Applies the app's 4:00 AM logical-day boundary, so tests
   /// run between midnight and 4:00 AM expect yesterday's date.
-  private static func formatted(as format: String) -> String {
+  private static func formatted(
+    as format: String,
+    dayOffset: Int = 0
+  ) -> String {
     let formatter = DateFormatter()
     formatter.dateFormat = format
     let adjustedDate = Date().addingTimeInterval(-4 * 60 * 60)
-    return formatter.string(from: adjustedDate)
+    let shifted = Calendar.current.date(
+      byAdding: .day, value: dayOffset, to: adjustedDate
+    )!
+    return formatter.string(from: shifted)
   }
 }

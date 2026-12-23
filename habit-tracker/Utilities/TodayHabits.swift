@@ -1,15 +1,6 @@
 import Foundation
 
 enum TodayHabits {
-  static func intentionIsSatisfied(_ days: [Day]) -> Bool {
-    let latest = days.max {
-      ($0.intentionUpdatedAt ?? .distantPast)
-        < ($1.intentionUpdatedAt ?? .distantPast)
-    }
-    return !(latest?.intentionText ?? "")
-      .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-  }
-
   /// Call with today's records only. Duplicates resolve just like the grid.
   static func latestByGoal(_ records: [Completion]) -> [UUID: Completion] {
     CompletionRecords.byGoal(records).compactMapValues {
